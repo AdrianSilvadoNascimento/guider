@@ -7,12 +7,22 @@ import { installSkill } from "../lib/skills/install.js";
 import { updateSkill } from "../lib/skills/update.js";
 import { listSkills } from "../lib/skills/list.js";
 import { notifyFromCache, refreshCache } from "../lib/version-check.js";
+import { ensureLatestCli } from "../lib/self-update.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const pkg = JSON.parse(readFileSync(join(__dirname, "../package.json"), "utf8"));
 
 // Surface a known-newer CLI version up front (instant, from cache).
 notifyFromCache(pkg);
+
+// Run `install`/`update` through the newest CLI past the quarantine, so a
+// stale npx cache can't update with old code.
+const withLatestCli = (action) => async (...args) => {
+  const opts = args.at(-2) ?? {};
+  const { reexec, status } = await ensureLatestCli(pkg, opts);
+  if (reexec) process.exit(status);
+  return action(...args);
+};
 
 program
   .name("guider")
@@ -35,7 +45,7 @@ skills
   .option("--global", "Install for all projects (Claude: ~/.claude/skills/user, Codex: ~/.codex/skills)")
   .option("--project", "Install into the current project (Claude: ./.claude/skills, Codex: ./.agents/skills)")
   .option("--dir <path>", "Explicit target skills directory (overrides --global/--project)")
-  .action(installSkill);
+  .action(withLatestCli(installSkill));
 
 skills
   .command("update [name]")
@@ -46,8 +56,9 @@ skills
   .option("--token <token>", "GitHub token (optional; for private repos or higher rate limits — or $GITHUB_TOKEN / $GH_TOKEN)")
   .option("--codex", "Target Codex / ChatGPT (~/.codex/skills or ./.agents/skills) instead of Claude")
   .option("--project", "Update skills in the current project (Claude: ./.claude/skills, Codex: ./.agents/skills)")
-  .option("--dir <path>", "Explicit target skills directory (default: the tool's global dir)")
-  .action(updateSkill);
+  .option("--dir <path>", "Explicit target skills directory (default: every copy — Claude and Codex, global and this project)")
+  .option("--no-hooks", "Don't refresh this project's scripts/guider-hooks/ copy")
+  .action(withLatestCli(updateSkill));
 
 skills
   .command("list")

@@ -2,7 +2,7 @@ import React from "react";
 import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { colors, mono, sans } from "./theme";
 
-const PILLARS = ["Standards in AGENTS.md", "Agent hooks", "Security first", "Code graph", "7-day release quarantine"];
+const PILLARS = ["Standards in AGENTS.md", "Agent hooks (block or warn)", "Security first", "Code graph", "Release quarantine"];
 
 export const Hero: React.FC = () => {
   const frame = useCurrentFrame();

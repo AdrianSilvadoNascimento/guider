@@ -27,9 +27,12 @@ let server;
 let baseUrl;
 let tmpDir;
 
+// Keep the CLI off the network: no update nudge, no self re-exec.
+const QUIET_ENV = { ...process.env, NO_UPDATE_NOTIFIER: "1", GUIDER_NO_REEXEC: "1" };
+
 function run(args, options = {}) {
   return new Promise((resolve) => {
-    execFile("node", [CLI, ...args], options, (err, stdout, stderr) => {
+    execFile("node", [CLI, ...args], { ...options, env: { ...QUIET_ENV, ...options.env } }, (err, stdout, stderr) => {
       resolve({ code: err?.code ?? 0, stdout, stderr });
     });
   });

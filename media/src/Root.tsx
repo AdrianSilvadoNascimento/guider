@@ -8,6 +8,6 @@ export const FPS = 30;
 export const Root: React.FC = () => (
   <>
     <Composition id="Hero" component={Hero} durationInFrames={FPS * 6} fps={FPS} width={1280} height={400} />
-    <Composition id="InstallDemo" component={InstallDemo} durationInFrames={FPS * 14} fps={FPS} width={1000} height={420} />
+    <Composition id="InstallDemo" component={InstallDemo} durationInFrames={FPS * 13} fps={FPS} width={1000} height={470} />
   </>
 );

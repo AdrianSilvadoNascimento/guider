@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, mkdirSync, writeFileSync, existsSync } from "node:fs";
+import { cpSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -178,4 +178,50 @@ test("post-edit treats a lint timeout as skipped, not failed", () => {
     timeout: 40000,
   });
   assert.equal(result.status, 0, result.stderr);
+});
+
+test("warn mode reports what would be blocked, lets it through and logs it", () => {
+  const root = project({ ".guider-hooks.json": JSON.stringify({ mode: "warn" }) });
+  const secret = hook(root, "pre-tool-guard.mjs", { tool_name: "Write", tool_input: { file_path: ".env" } });
+  assert.equal(secret.status, 0, secret.stderr);
+  assert.match(JSON.parse(secret.stdout).hookSpecificOutput.additionalContext, /warn mode.*would block.*\.env holds secrets/s);
+  const install = hook(root, "pre-tool-guard.mjs", { tool_name: "Bash", tool_input: { command: "npm i left-pad" } });
+  assert.equal(install.status, 0, install.stderr);
+  assert.match(JSON.parse(install.stdout).hookSpecificOutput.additionalContext, /min-release-age=7/);
+  const log = readFileSync(join(root, ".guider/hook-warnings.log"), "utf8").trim().split("\n");
+  assert.equal(log.length, 2);
+  assert.match(log[0], /\tPreToolUse\tsecretFiles\t/);
+  assert.match(log[1], /\tPreToolUse\tquarantine\t/);
+});
+
+test("a guard set to enforce still blocks under a global warn mode", () => {
+  const root = project({ ".guider-hooks.json": JSON.stringify({ mode: "warn", secretFiles: "enforce" }) });
+  const secret = hook(root, "pre-tool-guard.mjs", { tool_name: "Write", tool_input: { file_path: ".env" } });
+  assert.equal(secret.status, 2);
+  const install = hook(root, "pre-tool-guard.mjs", { tool_name: "Bash", tool_input: { command: "npm i left-pad" } });
+  assert.equal(install.status, 0);
+  const perGuard = project({ ".guider-hooks.json": JSON.stringify({ quarantine: "warn" }) });
+  assert.equal(hook(perGuard, "pre-tool-guard.mjs", { tool_name: "Bash", tool_input: { command: "npm i x" } }).status, 0);
+  assert.equal(hook(perGuard, "pre-tool-guard.mjs", { tool_name: "Write", tool_input: { file_path: ".env" } }).status, 2);
+});
+
+test("lintMode warn returns lint failures as context without failing the hook", () => {
+  const root = project({
+    "src/a.js": "bad\n",
+    ".guider-hooks.json": JSON.stringify({
+      lint: "grep -q bad {file} && echo 'lint: bad token' && exit 1 || exit 0",
+      lintMode: "warn",
+    }),
+  });
+  const result = hook(root, "post-edit.mjs", { tool_name: "Edit", tool_input: { file_path: "src/a.js", new_string: "bad" } });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(JSON.parse(result.stdout).hookSpecificOutput.additionalContext, /warn mode[\s\S]*lint: bad token/);
+  assert.match(readFileSync(join(root, ".guider/hook-warnings.log"), "utf8"), /\tPostToolUse\tlint\tlint failed on src\/a\.js/);
+});
+
+test("warn mode still exits 0 when the log can't be written", () => {
+  const root = project({ ".guider-hooks.json": JSON.stringify({ mode: "warn" }), ".guider": "not a directory" });
+  const result = hook(root, "pre-tool-guard.mjs", { tool_name: "Write", tool_input: { file_path: ".env" } });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /would block/);
 });

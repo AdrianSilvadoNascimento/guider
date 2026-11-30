@@ -45,16 +45,39 @@ hangs.
 ## Update
 
 ```bash
-# Update one skill to its latest release (or --tag <tag> to pin)
-npx @adrianfsf/guider skills update guider
+# Update guider everywhere it's installed (or --tag <tag> to pin)
+npx @adrianfsf/guider@latest skills update guider
 
 # Update every installed skill known to the registry
-npx @adrianfsf/guider skills update
+npx @adrianfsf/guider@latest skills update
 
-# Update the Codex copy, or a project copy
-npx @adrianfsf/guider skills update guider --codex
-npx @adrianfsf/guider skills update guider --project
+# Only one copy: the Codex one, this project's, or an explicit dir
+npx @adrianfsf/guider@latest skills update guider --codex
+npx @adrianfsf/guider@latest skills update guider --project
+npx @adrianfsf/guider@latest skills update guider --dir <path>
 ```
+
+Without a location flag, `update` downloads the release once and writes it to
+every copy it finds: Claude and Codex, global and the current project. A skill
+installed nowhere is an error (`skills install` installs it), never a silent
+install.
+
+Each copy reports one of: **Updated** `v2.0.0 → v2.1.0`, **up to date**, or
+**Kept** (an `--allow-fresh` copy newer than anything past the quarantine). When
+a newer release is still in quarantine, `update` says which one and the date it
+clears, so "up to date" never hides it.
+
+**Project agent hooks.** `/guider init` copies the hooks into
+`scripts/guider-hooks/`. Run `update` from the project root and it refreshes
+those scripts from the new release and lists what changed (review with
+`git diff scripts/guider-hooks`). It never touches `.guider-hooks.json`, agent
+settings, `check-docs.mjs` or `graph.mjs`. Pass `--no-hooks` to skip.
+
+**Stale CLI.** Before `install` or `update`, the CLI asks npm for the newest
+version past the same quarantine. If it's newer than itself, it runs the command
+again through `npx @adrianfsf/guider@<version>`. Offline or on error it carries
+on with the current one. On Windows it prints the command instead. Off with
+`GUIDER_NO_REEXEC=1`, `NO_UPDATE_NOTIFIER=1` or `CI`.
 
 ## Release quarantine
 
@@ -63,18 +86,38 @@ npx @adrianfsf/guider skills update guider --project
 that window, so it never reaches you. The newest release still inside the window
 is skipped in favour of the newest one outside it.
 
-```bash
-# Shorten the window (1 day is the floor)
-npx @adrianfsf/guider skills update guider --quarantine-days 1
-GUIDER_QUARANTINE_DAYS=3 npx @adrianfsf/guider skills update
+The window comes from the first of these that is set:
 
-# Skip it on purpose (e.g. an urgent security fix)
-npx @adrianfsf/guider skills update guider --allow-fresh
+1. `--allow-fresh`, or `GUIDER_ALLOW_FRESH=1` in your shell — skip it.
+2. `--quarantine-days <n>` (1 day is the floor).
+3. `GUIDER_QUARANTINE_DAYS=<n>`.
+4. The project's own package-manager quarantine, read from the directory you run
+   in — the one `/guider init` writes: `.npmrc` `min-release-age`,
+   `pnpm-workspace.yaml` `minimumReleaseAge`, `.yarnrc.yml` `npmMinimalAgeGate`,
+   `bunfig.toml` `minimumReleaseAge`, `deno.json` `minimumDependencyAge`, uv
+   `exclude-newer`. Several set: the strictest wins, rounded up to whole days.
+5. 7 days.
+
+A project file can shorten the window but never switch it off: `0` there is
+ignored. Skipping is the call of the person running the command, so it lives in
+a flag or their own shell, never in the repo. The CLI says which window applied
+(`Release quarantine: 1 day(s), from .npmrc min-release-age`) and warns when
+`GUIDER_ALLOW_FRESH` skips it.
+
+```bash
+# Shorten the window for one run
+npx @adrianfsf/guider@latest skills update guider --quarantine-days 1
+
+# Skip it for one run (e.g. an urgent security fix)
+npx @adrianfsf/guider@latest skills update guider --allow-fresh
+
+# Skip it on every run — "I know what I'm doing"
+export GUIDER_ALLOW_FRESH=1
 ```
 
 A pinned `--tag` inside the window is refused, not silently swapped. A `--url`
 install has no publish date, so the quarantine can't apply — pin it with
-`--sha256`. The CLI's own update nudge follows the same window.
+`--sha256`. The CLI's own update nudge and self re-run follow the same window.
 
 ## List
 

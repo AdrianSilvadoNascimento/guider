@@ -48,8 +48,10 @@ Agent skills and plugins run with the agent's permissions, so they deserve the
 same window — arguably a stricter one.
 
 - Guider's own CLI applies the quarantine: `guider skills install|update` takes
-  the newest release public for ≥ 7 days (`--quarantine-days`, minimum 1;
-  `--allow-fresh` to bypass deliberately).
+  the newest release past the project's package-manager window (the settings
+  above, strictest wins), else 7 days. `--quarantine-days` (minimum 1) and
+  `GUIDER_QUARANTINE_DAYS` override it; `--allow-fresh` or `GUIDER_ALLOW_FRESH=1`
+  bypass it deliberately. A repo file can shorten the window, never disable it.
 - For other installers (`npx <tool>@latest`, `claude plugin install`,
   `npx skills add`, `uv tool install`), pin a version or tag that is at least as
   old as the window instead of `@latest`, when the installer allows it.

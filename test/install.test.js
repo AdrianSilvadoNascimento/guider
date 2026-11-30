@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import AdmZip from "adm-zip";
-import { installSkill, RELEASE_MARKER } from "../lib/skills/install.js";
+import { installSkill, quarantineNotice, RELEASE_MARKER } from "../lib/skills/install.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const ago = (days) => new Date(Date.now() - days * DAY).toISOString();
@@ -49,4 +49,30 @@ test("install records the release, and a quarantined update never downgrades a n
   } finally {
     restore();
   }
+});
+
+test("an update names the release the quarantine is holding back", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "guider-notice-"));
+  const restore = mockReleases();
+  const lines = [];
+  const realLog = console.log;
+  console.log = (line) => lines.push(String(line));
+  try {
+    await installSkill("guider", { dir });
+    await installSkill("guider", { dir });
+  } finally {
+    console.log = realLog;
+    restore();
+  }
+  const text = lines.join("\n");
+  assert.match(text, /Installed .*guider.* v1\.4\.0/);
+  assert.match(text, /guider.* v1\.4\.0 is up to date/);
+  assert.match(text, /v2\.0\.0 was published \d{4}-\d\d-\d\d and is in the 7-day release quarantine until \d{4}-\d\d-\d\d/);
+  assert.match(text, /--allow-fresh/);
+});
+
+test("quarantineNotice is silent when the newest release is the one chosen", () => {
+  const release = { tag_name: "v1.4.0", published_at: ago(20) };
+  assert.equal(quarantineNotice({ release, newest: release, quarantineDays: 7 }), null);
+  assert.equal(quarantineNotice({ release, newest: null, quarantineDays: 7 }), null);
 });
