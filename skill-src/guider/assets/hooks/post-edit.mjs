@@ -2,7 +2,8 @@
 // PostToolUse hook — copied into the project by `/guider init` (references/agent-hooks.md).
 // After the agent edits a file:
 //   - runs the project's per-file lint command (from .guider-hooks.json) and the
-//     docs gate on Markdown — failures go back to the agent to fix now;
+//     docs gate on Markdown — failures go back to the agent to fix now (or, with
+//     `lintMode: "warn"`, as context that doesn't fail the hook);
 //   - refreshes the code graph for the edited files;
 //   - warns (without blocking) when the file contains a security sink worth a
 //     second look (references/security.md).
@@ -10,7 +11,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { editedPaths, failOpen, loadConfig, projectRoot, readInput, tellAgent } from "./_lib.mjs";
+import { editedPaths, failOpen, guardMode, loadConfig, logWarning, projectRoot, readInput, tellAgent } from "./_lib.mjs";
 
 const SOURCE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|vue|svelte|py)$/;
 const SINKS = [
@@ -85,19 +86,24 @@ failOpen(async () => {
     run(root, process.execPath, { shell: false, args: [join(scriptsDir, "graph.mjs"), "refresh", ...sourceFiles] });
   }
 
+  const warnOnly = guardMode(config, "lintMode") === "warn";
   const notes = [];
-  if (failures.length) notes.push(...failures);
+  if (failures.length) {
+    if (warnOnly) for (const failure of failures) logWarning(root, "PostToolUse", "lint", failure);
+    notes.push(...failures);
+  }
   if (warnings.length) {
     notes.push(
       "Security check (references/security.md) — confirm each is safe or fix it:\n" +
       warnings.map((warning) => `- ${warning}`).join("\n"),
     );
   }
-  if (failures.length) tellAgent(notes.join("\n\n"));
-  if (warnings.length) {
+  if (failures.length && !warnOnly) tellAgent(notes.join("\n\n"));
+  if (notes.length) {
+    const prefix = failures.length ? "Guider (warn mode, not blocked):\n" : "";
     process.stdout.write(
       JSON.stringify({
-        hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: notes.join("\n\n") },
+        hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: prefix + notes.join("\n\n") },
       }),
     );
   }

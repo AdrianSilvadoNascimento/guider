@@ -206,6 +206,8 @@ Cover these, skipping any the scan already answered:
 - Install Guider's agent hooks for Claude Code and/or Codex? Default: all three
   (session-start rules, pre-tool guard, post-edit checks).
 - The fastest per-file lint command, for the post-edit hook.
+- Start in warn mode (report, log, don't block)? Default: warn for an existing
+  repo with history, enforce for a new project.
 
 **Token economy** (SKILL.md §Token economy)
 - Install the caveman plugin and use it proactively for agent replies and memory
@@ -344,7 +346,9 @@ Now write, using the templates in `assets/templates/`. Rules:
    `assets/hooks/` to `scripts/guider-hooks/`, merge
    `claude-settings.json.tmpl` into `.claude/settings.json` and/or write
    `codex-hooks.json.tmpl` to `.codex/hooks.json` (merge, show the diff), and
-   write `.guider-hooks.json` with the lint command. Tell Codex users to trust
+   write `.guider-hooks.json` with the lint command (and `"mode": "warn"` if
+   chosen — then tell the user to review `.guider/hook-warnings.log` and flip to
+   enforce). Tell Codex users to trust
    the hooks via `/hooks`.
 10. **Install the code graph** if accepted (`code-graph.md`): copy
    `assets/graph.mjs` next to `check-docs.mjs`, write `.guider-graph.json` with

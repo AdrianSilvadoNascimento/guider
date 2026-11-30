@@ -3,7 +3,7 @@
 // stdin, treat exit code 2 + stderr as "block / tell the agent", and add plain
 // stdout from SessionStart to the context.
 
-import { existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
 
 export async function readInput() {
@@ -60,6 +60,40 @@ export function shellCommand(input) {
 export function tellAgent(message) {
   process.stderr.write(`${message}\n`);
   process.exit(2);
+}
+
+// How a guard runs: "off", "warn" or "enforce". A guard set to `false` is off;
+// "warn"/"enforce" are explicit; `true` or missing follows the global `mode`
+// (default "enforce"). Warn mode lets an existing repo adopt the hooks gradually.
+export function guardMode(config, key) {
+  const value = config[key];
+  if (value === false) return "off";
+  if (value === "warn" || value === "enforce") return value;
+  return config.mode === "warn" ? "warn" : "enforce";
+}
+
+// Append one line to .guider/hook-warnings.log: what enforce mode would have
+// stopped, so the team can review it before switching. Best-effort.
+export function logWarning(root, event, guard, message) {
+  try {
+    mkdirSync(join(root, ".guider"), { recursive: true });
+    const line = `${new Date().toISOString()}\t${event}\t${guard}\t${message.split("\n")[0]}\n`;
+    appendFileSync(join(root, ".guider", "hook-warnings.log"), line);
+  } catch {
+    // logging must never break the hook
+  }
+}
+
+// Warn mode: log it, tell the agent what would have been blocked, and exit 0 so
+// the tool call goes through.
+export function warnAgent(root, event, guard, message) {
+  logWarning(root, event, guard, message);
+  process.stdout.write(
+    JSON.stringify({
+      hookSpecificOutput: { hookEventName: event, additionalContext: `Guider (warn mode, not blocked): ${message}` },
+    }),
+  );
+  process.exit(0);
 }
 
 // Hooks fail open: a bug in a guard must never wedge the agent.
