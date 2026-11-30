@@ -39,8 +39,9 @@ npm run studio   # live preview in the browser
 npm run render   # writes docs/assets/hero.gif and docs/assets/install.gif
 ```
 
-When the pinned version in the README install command changes, update
-`COMMAND` and the version text in `media/src/InstallDemo.tsx`, then re-render.
+The README commands use `@latest`, so they don't change per release. When the
+demo's output should show a new version, update `VERSION` in
+`media/src/InstallDemo.tsx` and re-render.
 
 ## Tests
 

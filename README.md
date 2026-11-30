@@ -16,13 +16,12 @@
 ## Install or update in one line
 
 > [!IMPORTANT]
-> **Use this command for both first install and updates.** It pins the CLI version,
-> so `npx` can't reuse an old cached copy, and `--allow-fresh` takes the newest
-> release right away instead of waiting out the 7-day [release quarantine](docs/installation.md#release-quarantine).
-> `skills update` alone can keep you on an older version for those reasons.
+> `@latest` makes `npx` check npm instead of reusing an old cached CLI.
+> `--allow-fresh` takes the newest release now instead of waiting out the 7-day
+> [release quarantine](docs/installation.md#release-quarantine).
 
 ```bash
-npx @adrianfsf/guider@2.0.0 skills install guider <agent> <location> --allow-fresh
+npx @adrianfsf/guider@latest skills install guider <agent> <location> --allow-fresh
 ```
 
 Pick one flag from each group:
@@ -38,20 +37,36 @@ Copy-paste examples:
 
 ```bash
 # Claude Code, this project only
-npx @adrianfsf/guider@2.0.0 skills install guider --claude --project --allow-fresh
+npx @adrianfsf/guider@latest skills install guider --claude --project --allow-fresh
 
 # Claude Code, all projects
-npx @adrianfsf/guider@2.0.0 skills install guider --claude --global --allow-fresh
+npx @adrianfsf/guider@latest skills install guider --claude --global --allow-fresh
 
 # Codex / ChatGPT, this project only
-npx @adrianfsf/guider@2.0.0 skills install guider --codex --project --allow-fresh
+npx @adrianfsf/guider@latest skills install guider --codex --project --allow-fresh
 ```
 
-Running it again over an existing install replaces it with that release. Leave
-out the flags and the CLI asks which agent and where. No token is needed.
+Leave out the flags and the CLI asks which agent and where. No token is needed.
+
+To update later, run this from the project root:
+
+```bash
+npx @adrianfsf/guider@latest skills update guider
+```
+
+It updates every copy it finds (Claude and Codex, global and this project) and
+refreshes the project's agent hooks. If a newer release is still in quarantine,
+it prints the version and the date it clears.
+
+The quarantine follows your project: the window `/guider init` set for your
+package manager (e.g. `min-release-age=1` in `.npmrc`) applies to guider too.
+Otherwise it's 7 days. To skip it on purpose, pass `--allow-fresh` for one run,
+or set `GUIDER_ALLOW_FRESH=1` in your shell for every run. A repo file can
+shorten the window, never turn it off. Details in
+[release quarantine](docs/installation.md#release-quarantine).
 
 <div align="center">
-<img src="docs/assets/install.gif" alt="Terminal demo: the install command runs, guider v2.0.0 installs into ./.claude/skills/guider, then /guider init is run in the agent." width="820" />
+<img src="docs/assets/install.gif" alt="Terminal demo: install guider v2.1.0 into the project, run /guider init, then skills update refreshes every copy and the agent hooks." width="820" />
 </div>
 
 Then, inside your agent, onboard the project:
@@ -77,9 +92,11 @@ thing in.** The same `SKILL.md` works in Claude and Codex / ChatGPT, with no con
 ### New in v2
 
 - **Agent hooks.** Rules are enforced *while the agent works* in Claude Code and Codex, not only at review time.
+  A warn-only mode reports and logs instead of blocking, for gradual adoption in an existing repo.
 - **Security first.** IDOR, injection, sessions and races are always high severity and ship with a negative test.
 - **Code graph.** Impact, cycle and layer analysis scope every audit and fix by blast radius.
-- **7-day release quarantine.** New dependency, skill and plugin versions wait a week before adoption.
+- **Release quarantine.** New dependency, skill and plugin versions wait 7 days (or your project's window)
+  before adoption.
 
 ### The docs it maintains
 
