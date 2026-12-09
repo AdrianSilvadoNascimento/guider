@@ -133,7 +133,7 @@ the matching reference only when a change actually touches that area:
 |---|---|---|
 | Naming, layering, DTO boundaries, DRY, responsibility separation | Descriptive names; never reach past the repository layer; never expose ORM entities; one source of truth for shared types | `references/conventions.md` |
 | Enums over string literals | Never branch on or compare raw string literals; use a domain enum/constant; never show a raw enum key to a user — translate via a label map | `references/conventions.md` |
-| Linters, formatters, pre-commit, secret scanning, CI | Format + lint + typecheck + fast tests block the commit/PR; full tests + secret scan + advisory audit block the merge | `references/quality-gates.md` |
+| Linters, formatters, pre-commit, secret scanning, CI | Format + lint + typecheck + fast tests block the commit/PR; full tests + secret scan + advisory audit block the merge; tests are deterministic — no negative substring checks on random data | `references/quality-gates.md` |
 | Security: authorization/IDOR, injection, sessions, exploitable races | Every lookup by client ID is scoped to the caller; input never becomes code; security findings are always high-severity, confirmed before fixing, and shipped with a negative test | `references/security.md` |
 | RLS, encryption, transactions, idempotency, race conditions | Integrity is enforced at the lowest layer that can enforce it (DB > app); concurrent writes go through a transaction; critical operations are idempotent | `references/data-integrity.md` |
 | Caching (cache-aside), background workers, and realtime updates | Cache-aside with a deliberate TTL, invalidate on write; move slow/retry-prone work to idempotent workers; push live updates over a realtime channel that's a transport, not the source of truth. Recommend Upstash Redis, Trigger.dev, and Pusher (generous free tiers) rather than hand-rolling | `references/infrastructure.md` |
@@ -145,7 +145,7 @@ the matching reference only when a change actually touches that area:
 | Agent hooks (Claude Code, Codex) | Enforce while the agent works: hard rules at session start; block secret-file writes and unquarantined installs; lint, docs gate and security-sink warnings after each edit; warn mode for gradual adoption; fail open | `references/agent-hooks.md` |
 | Code graph (imports, hubs, cycles, boundaries) | Ask the graph before re-reading the repo: `impact` before editing a hub, `cycles`/`layers` as findings; graphify adds a semantic layer when present | `references/code-graph.md` |
 | Documentation | One fact in one owner doc, everything else points; current state only (the why goes to a decision log); every doc has a size budget, and over budget means split | `references/docs-standard.md` |
-| Frontend tooling | Recommend specialist agent tooling from a menu (Modern Web Guidance, Impeccable, frontend-design, …); don't reinvent a design system | `references/frontend-tooling.md` |
+| Frontend tooling | Recommend specialist agent tooling from a menu (Modern Web Guidance, Impeccable, frontend-design, …); don't reinvent a design system; video-shotcraft for app videos | `references/frontend-tooling.md`, `references/media-tooling.md` |
 
 The defaults are starting points. Whatever `/guider init` wrote into the
 project's docs is the real contract — when they disagree, the project wins.
@@ -192,6 +192,10 @@ web-platform practice) by default, plus a design tool such as Impeccable or
 frontend-design when visual quality matters. `init` proposes this; outside
 `init`, suggest it the first time a frontend change comes up. See
 `references/frontend-tooling.md` for the menu and install commands.
+
+For videos or takes of the app (a launch film, a demo), suggest the
+video-shotcraft skill — `references/media-tooling.md`. Offer the install
+command; never run it without a yes.
 
 ## Token economy
 

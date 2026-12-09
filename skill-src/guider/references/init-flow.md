@@ -233,6 +233,8 @@ Cover these, skipping any the scan already answered:
   debugging? Propose from the menu in `frontend-tooling.md` (Modern Web Guidance
   by default, plus a design tool such as Impeccable or frontend-design when
   visual quality matters).
+- Does the team want videos or takes of the app (launch film, demo)? If so,
+  propose video-shotcraft (`media-tooling.md`). Suggestion only.
 
 Keep a running summary of decisions. When the open questions are answered, move
 on — don't pad the interview.
@@ -336,8 +338,9 @@ Now write, using the templates in `assets/templates/`. Rules:
    per-stack specifics). Only add what's missing; edit existing configs in
    place with a visible diff. Never install dependencies or run hooks during
    `init` — propose the install commands and let the user run them.
-7. **Recommend the chosen frontend tooling** (`frontend-tooling.md`) if there's
-   a frontend, and offer to run the installers.
+7. **Recommend the chosen frontend tooling** (`frontend-tooling.md`, and
+   `media-tooling.md` if the team wants videos) if there's a frontend, and
+   offer to run the installers.
 8. **Configure the release quarantine** (`supply-chain.md`): write the
    release-age key for each package manager and update bot in use, edited in
    place with a diff; add the hard rule to `AGENTS.md`. Flag any tool too old to

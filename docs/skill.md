@@ -33,10 +33,10 @@ of the subcommands needs none of it. See `references/ci-automation.md`.
 |---|---|---|
 | Application security | IDOR/authorization, injection, sessions, exploitable races; always high severity, confirmed before fixing, shipped with a negative test | `references/security.md` |
 | Release quarantine | Dependencies, skills and plugins are adopted only after 7 days public (negotiable, minimum 1); configured per package manager and update bot | `references/supply-chain.md` |
-| Agent hooks | Claude Code and Codex hooks: hard rules at session start, secret-file and unquarantined-install guard, per-edit lint/docs gate and security-sink warnings; warn mode for gradual adoption | `references/agent-hooks.md` |
+| Agent hooks | Claude Code and Codex hooks: hard rules at session start, secret-file and unquarantined-install guard, per-edit lint/docs gate, security-sink and flaky-test warnings; warn mode for gradual adoption | `references/agent-hooks.md` |
 | Code graph | Zero-dependency import graph (`impact`, `cycles`, `layers`) so audits and fixes scope by blast radius; reads graphify output when present | `references/code-graph.md` |
 | Observability & SEO | Errors, analytics, traces and logs (Sentry, PostHog, OpenTelemetry); server-rendered metadata, sitemap and a Lighthouse budget for public sites | `references/observability.md`, `references/seo.md` |
-| Frontend tooling | A menu, not a lock-in: Modern Web Guidance, Impeccable, frontend-design, Vercel agent-skills, shadcn MCP, Chrome DevTools MCP | `references/frontend-tooling.md` |
+| Frontend tooling | A menu, not a lock-in: Modern Web Guidance, Impeccable, frontend-design, Vercel agent-skills, shadcn MCP, Chrome DevTools MCP; video-shotcraft for videos of the app (suggested, never auto-installed) | `references/frontend-tooling.md`, `references/media-tooling.md` |
 | Token economy | Lean always-loaded docs, the code graph, and the caveman plugin for terse agent replies | `SKILL.md` §Token economy |
 
 All references live under [`skill-src/guider/references/`](../skill-src/guider/references/).

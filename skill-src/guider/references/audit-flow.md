@@ -307,6 +307,11 @@ grep and its count:
   gate; gates that exist but aren't required branch-protection checks.
 - No fast/full test split, or the project's documented `test:fast`/`test:full`
   commands don't exist.
+- Non-deterministic tests (`quality-gates.md` §5): sweep test files for
+  negative substring checks on a short number or hex literal
+  (`not.toContain("300")`, `not.toMatch(/d3/)`, `assertNotIn('300', …)`) over
+  text that includes a random UUID, hash or timestamp; unseeded randomness or
+  real clock in assertions; retries added to hide flakiness.
 
 This list is the recurring set, not a ceiling — file anything that genuinely
 contradicts the contract.

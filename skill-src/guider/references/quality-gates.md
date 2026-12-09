@@ -107,6 +107,23 @@ markers/tags the runner selects). `init` records the project's exact commands.
 Tie tests to the Karpathy "goal-driven execution" principle: turn a task into a
 failing test, then make it pass — the test is the success criterion.
 
+**Deterministic tests.** A test that fails only on some runs blocks CI as
+surely as a real bug, and teaches the team to re-run instead of read.
+
+- Fix what varies: seed the random generator, freeze the clock, and build
+  fixtures with fixed IDs instead of `randomUUID()`/`faker` where the value
+  shows up in an assertion.
+- Never assert that free text does **not** contain a short number or hex
+  string. A random UUID, hash or timestamp in that text contains `300` or
+  `d3` sooner or later (a UUID ending `…d3002d9c` fails
+  `not.toContain("300")`). Assert the structured field instead, strip IDs
+  from the text first, or match with word boundaries (`/\b300\b/`).
+- A flaky test is a bug in the test: fix the cause. Don't add retries or
+  skip it without a backlog entry.
+
+The post-edit agent hook warns on the negative-substring form as it is written
+(`agent-hooks.md`).
+
 ## 6. Frontend tooling
 
 Engineering gates don't judge whether the UI uses current platform practice or
