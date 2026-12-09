@@ -6,7 +6,10 @@
 //     `lintMode: "warn"`, as context that doesn't fail the hook);
 //   - refreshes the code graph for the edited files;
 //   - warns (without blocking) when the file contains a security sink worth a
-//     second look (references/security.md).
+//     second look (references/security.md);
+//   - warns (without blocking) when a test asserts that free text does NOT contain
+//     a short number or hex string — a random UUID or hash in that text can contain
+//     it and make the test flaky (references/quality-gates.md §5).
 
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -22,6 +25,23 @@ const SINKS = [
   { re: /\bfetch\(\s*(req|request)\.(body|query|params)/, why: "server-side fetch of a request-supplied URL (SSRF) — allowlist hosts" },
   { re: /\b(pickle\.loads?|yaml\.load)\(/, why: "unsafe deserialization — use a safe loader" },
 ];
+
+const TEST_FILE = /(^|[/\\])(test_[^/\\]*\.py|[^/\\]*_test\.py|[^/\\]*[._](test|spec)\.[cm]?[jt]sx?)$/;
+// A quoted string or regex literal of 1–6 hex characters with at least one digit:
+// "300", '7f', /d3/. These are exactly the fragments a random UUID or hash contains.
+const SHORT_HEX = String.raw`(?:["'\x60](?=[0-9a-f]{1,6}["'\x60])|\/(?=[0-9a-f]{1,6}\/))[a-f]*\d[0-9a-f]*["'\x60/]`;
+const FLAKY_NEGATIVE = new RegExp(
+  [
+    String.raw`\bnot\s*\.\s*(?:toContain|toMatch|toInclude|includes?|match|contain)\(\s*${SHORT_HEX}`,
+    String.raw`\bassertNotIn\(\s*${SHORT_HEX}`,
+    String.raw`\bassert\s+${SHORT_HEX}\s+not\s+in\b`,
+    String.raw`\bdoesNotMatch\([^,]+,\s*${SHORT_HEX}`,
+  ].join("|"),
+  "i",
+);
+const FLAKY_WHY =
+  "negative substring check on a short number/hex — a random UUID or hash in the text can " +
+  "contain it; assert a field, strip IDs first, or use word boundaries";
 
 // The hook is registered with a 30s timeout; stay well inside it across all files.
 const BUDGET_MS = 25000;
@@ -63,6 +83,7 @@ failOpen(async () => {
 
   const failures = [];
   const warnings = [];
+  const testWarnings = [];
   const written = writtenText(input);
 
   for (const file of files) {
@@ -78,6 +99,10 @@ failOpen(async () => {
     if (config.securityWarnings !== false && SOURCE.test(file)) {
       const text = written ?? readFileSync(join(root, file), "utf8");
       for (const sink of SINKS) if (sink.re.test(text)) warnings.push(`${file}: ${sink.why}`);
+    }
+    if (config.testWarnings !== false && TEST_FILE.test(file)) {
+      const text = written ?? readFileSync(join(root, file), "utf8");
+      if (FLAKY_NEGATIVE.test(text)) testWarnings.push(`${file}: ${FLAKY_WHY}`);
     }
   }
 
@@ -96,6 +121,12 @@ failOpen(async () => {
     notes.push(
       "Security check (references/security.md) — confirm each is safe or fix it:\n" +
       warnings.map((warning) => `- ${warning}`).join("\n"),
+    );
+  }
+  if (testWarnings.length) {
+    notes.push(
+      "Flaky-test check (references/quality-gates.md §5) — confirm each is safe or fix it:\n" +
+      testWarnings.map((warning) => `- ${warning}`).join("\n"),
     );
   }
   if (failures.length && !warnOnly) tellAgent(notes.join("\n\n"));

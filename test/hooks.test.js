@@ -132,6 +132,28 @@ test("post-edit warns, without blocking, on a security sink in the written text"
   assert.equal(unrelated.stdout, "");
 });
 
+test("post-edit warns on a negative substring check for a short number in a test file", () => {
+  const root = project({ "src/analysis.test.ts": "", "src/analysis.ts": "" });
+  const edit = (file_path, new_string) => hook(root, "post-edit.mjs", { tool_name: "Edit", tool_input: { file_path, new_string } });
+
+  const flaky = edit("src/analysis.test.ts", 'expect(summary).not.toContain("300");');
+  assert.equal(flaky.status, 0, flaky.stderr);
+  assert.match(JSON.parse(flaky.stdout).hookSpecificOutput.additionalContext, /random UUID or hash/);
+
+  assert.equal(edit("src/analysis.test.ts", 'expect(summary).not.toMatch(/\\b300\\b/);').stdout, "");
+  assert.equal(edit("src/analysis.test.ts", 'expect(summary).not.toContain("approved");').stdout, "");
+  assert.equal(edit("src/analysis.ts", 'if (!text.includes("300")) {}').stdout, "");
+});
+
+test("post-edit catches the Python form of the flaky negative check", () => {
+  const root = project({ "tests/test_report.py": "" });
+  const result = hook(root, "post-edit.mjs", {
+    tool_name: "Edit",
+    tool_input: { file_path: "tests/test_report.py", new_string: "self.assertNotIn('300', report)" },
+  });
+  assert.match(JSON.parse(result.stdout).hookSpecificOutput.additionalContext, /Flaky-test check/);
+});
+
 test("post-edit refreshes the code graph for edited source files", () => {
   const root = project({ "src/a.js": "", "src/b.js": "" });
   spawnSync(process.execPath, ["scripts/graph.mjs", "build"], { cwd: root });

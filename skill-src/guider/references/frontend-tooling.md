@@ -26,6 +26,7 @@ allows it.
 | **Vercel agent-skills** | React/Next.js best practices, web design guidelines | No (guidance) | React or Next.js projects |
 | **shadcn MCP** | Browse, search and install shadcn/ui registry components | No | Project uses shadcn/ui |
 | **Chrome DevTools MCP** | Drive a real Chrome: performance traces, console, network, screenshots | No (manual / agent runs) | Debugging runtime behavior and performance |
+| **video-shotcraft** | Promo and demo videos of the app, rendered from its screenshots (Remotion) | No | The team wants a launch film, demo or takes of the app. Install and caveats: `media-tooling.md` |
 
 ## Install
 

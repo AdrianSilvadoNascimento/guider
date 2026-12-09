@@ -15,7 +15,7 @@ one set of scripts serves both.
 |---|---|---|---|
 | `session-start.mjs` | `SessionStart` | Prints the `## Hard rules` section of `AGENTS.md` and the one-line code-graph summary (`code-graph.md`) | No |
 | `pre-tool-guard.mjs` | `PreToolUse` | Refuses writes to secret files (`.env*` except `.env.example`, keys, certs); refuses adding a package when that package manager has no release quarantine configured (`supply-chain.md`) | Yes (unless in warn mode) |
-| `post-edit.mjs` | `PostToolUse` on edits | Runs the per-file lint command and, for Markdown, `check-docs.mjs`; failures go back to the agent to fix now. Refreshes the code graph. Warns on security sinks in the written text (`security.md`) | Lint/docs failures only |
+| `post-edit.mjs` | `PostToolUse` on edits | Runs the per-file lint command and, for Markdown, `check-docs.mjs`; failures go back to the agent to fix now. Refreshes the code graph. Warns on security sinks in the written text (`security.md`), and on flaky negative substring checks in test files (`quality-gates.md` §5) | Lint/docs failures only |
 
 All are dependency-free Node (≥ 18), local-only (no network), and **fail open**:
 an internal error lets the tool call through rather than wedging the session.
@@ -43,6 +43,7 @@ from a raw one; the audit and review decide.
   "secretFiles": true,
   "quarantine": true,
   "securityWarnings": true,
+  "testWarnings": true,
   "mode": "enforce",
   "lintMode": "enforce"
 }
