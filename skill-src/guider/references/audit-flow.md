@@ -157,7 +157,8 @@ You can't audit against standards you haven't read. Before scanning:
 2. **Fall back to defaults for the gaps.** Where the docs are silent, audit
    against the Guider defaults in `conventions.md`, `security.md`,
    `data-integrity.md`, `supply-chain.md`, `infrastructure.md`,
-   `observability.md`, `seo.md`, `architecture.md`, and `quality-gates.md`.
+   `observability.md`, `seo.md`, `architecture.md`, `machine-resources.md`,
+   and `quality-gates.md`.
 3. **If there are no Guider standards at all** (no `AGENTS.md` / `CLAUDE.md`),
    say so plainly: you're auditing
    against generic defaults, the results will be noisier, and `/guider init`
@@ -312,6 +313,16 @@ grep and its count:
   (`not.toContain("300")`, `not.toMatch(/d3/)`, `assertNotIn('300', …)`) over
   text that includes a random UUID, hash or timestamp; unseeded randomness or
   real clock in assertions; retries added to hide flakiness.
+
+**Machine resources** (`machine-resources.md`)
+- A test runner with no worker cap in its config or scripts, in a monorepo or
+  a large suite.
+- A monorepo whose only documented dev command starts every app (`turbo dev`
+  with no filter and no scoped script).
+- No documented command to stop the project's local services; docs or scripts
+  that run tests in watch mode by default.
+- A compose file that starts many services with no profiles and no memory
+  limits.
 
 This list is the recurring set, not a ceiling — file anything that genuinely
 contradicts the contract.

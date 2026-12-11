@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // SessionStart hook — copied into the project by `/guider init` (references/agent-hooks.md).
-// Prints the project's hard rules and a one-line code-graph summary; the agent
-// receives stdout as context, so it starts every session with the rules in view.
+// Prints the project's hard rules, a one-line code-graph summary and the
+// machine's resource budget (memory, CPUs, what is already running here); the
+// agent receives stdout as context, so it starts every session with them in view.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -32,6 +33,18 @@ function graphSummary(root, scriptsDir) {
   return result.status === 0 && line && !line.startsWith("No .guider") ? line : null;
 }
 
+// Memory, CPUs, the resource rules and the services already running in this
+// project (references/machine-resources.md). Loaded on demand and never fatal:
+// the hard rules must still print if this part breaks.
+async function resourceBudget(root) {
+  try {
+    const { sessionBlock } = await import("./_resources.mjs");
+    return sessionBlock(root);
+  } catch {
+    return null;
+  }
+}
+
 failOpen(async () => {
   const input = await readInput();
   const root = projectRoot(input);
@@ -41,5 +54,7 @@ failOpen(async () => {
   if (rules) parts.push(`Project hard rules (AGENTS.md):\n${rules}`);
   const graph = graphSummary(root, config.scriptsDir ?? "scripts");
   if (graph) parts.push(graph);
+  const budget = config.resourceAdvice === false ? null : await resourceBudget(root);
+  if (budget) parts.push(budget);
   if (parts.length) process.stdout.write(`${parts.join("\n\n")}\n`);
 });

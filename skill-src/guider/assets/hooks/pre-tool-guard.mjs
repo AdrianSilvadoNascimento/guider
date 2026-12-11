@@ -1,9 +1,13 @@
 #!/usr/bin/env node
 // PreToolUse hook — copied into the project by `/guider init` (references/agent-hooks.md).
-// Blocks two things before they happen:
+// Blocks three things before they happen:
 //   1. writing secret files (.env*, private keys) — they belong in a secret manager;
 //   2. adding a package while the package manager has no release quarantine
 //      configured (references/supply-chain.md).
+//   3. starting a second copy of a dev server or watcher that is already running
+//      in the same directory (references/machine-resources.md).
+// It also hands the agent the machine's memory numbers when they are low; that
+// part is advice and never blocks.
 // Anything it doesn't recognize is allowed. A guard in warn mode
 // (.guider-hooks.json) reports instead of blocking.
 
@@ -87,6 +91,38 @@ const MANAGERS = [
   },
 ];
 
+// Cheap first pass: only a command that mentions one of these words can start a
+// service or a heavy job. Everything else skips the resource checks entirely,
+// which matters where the hook runs on every tool call (Codex).
+const RESOURCE_HINT =
+  /\b(dev|start|serve|server|watch|preview|runserver|test|tests|build|e2e|typecheck|jest|vitest|playwright|cypress|pytest|turbo|nx|tsc|tsx|webpack|vite|next|nodemon|docker|cargo|gradle|gradlew|mvn|remotion|storybook|uvicorn|gunicorn|flask|rails)\b|(^|\s)(-w|--watch(All)?)\b/;
+
+// Duplicate services and low-memory advice. The helpers load on demand: a
+// static import that failed would take the secret and quarantine guards with it.
+async function resourceGuards(input, root, config, command, stop) {
+  const duplicates = guardMode(config, "duplicateServices");
+  const advise = config.resourceAdvice !== false;
+  if ((duplicates === "off" && !advise) || !RESOURCE_HINT.test(command)) return;
+  const resources = await import("./_resources.mjs");
+  const cwd = input.tool_input?.workdir || input.cwd || root;
+  const found = resources.launches(command, cwd);
+  if (!found.length) return;
+  let services;
+  const scan = () => (services ??= resources.runningServices());
+  if (duplicates !== "off") {
+    for (const launch of found) {
+      const running = resources.findDuplicate(launch, launch.key ? scan() : []);
+      if (running) stop("duplicateServices", resources.duplicateMessage(running, root));
+    }
+  }
+  if (!advise) return;
+  const notes = resources.resourceAdvice(found, root, config, scan);
+  if (!notes.length) return;
+  process.stdout.write(
+    JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: `Guider (machine resources): ${notes.join(" ")}` } }),
+  );
+}
+
 function fileHas(root, name, pattern) {
   const path = join(root, name);
   return existsSync(path) && pattern.test(readFileSync(path, "utf8"));
@@ -129,4 +165,9 @@ failOpen(async () => {
       );
     }
   }
+
+  // Codex sends `["bash", "-lc", "<script>"]`: read the script, not the joined array.
+  const argv = input.tool_input?.command;
+  const script = Array.isArray(argv) && argv.length === 3 && /^-[a-z]*c$/.test(argv[1]) ? argv[2] : command;
+  if (script) await resourceGuards(input, root, config, script, stop);
 });
