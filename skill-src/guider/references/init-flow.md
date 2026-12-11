@@ -82,6 +82,10 @@ Things to determine, with where to look:
   and CI workflows (`.github/workflows`, `.gitlab-ci.yml`, etc.).
 - **Tests** — framework(s), where tests live, and whether there's already any
   fast/slow split. Note the line length the formatter currently enforces.
+- **Machine resources** (`machine-resources.md`) — how local services start:
+  the `dev` scripts and whether one starts every app (`turbo dev` with no
+  filter), compose files and their services, and any test worker cap already
+  set. Read the scripts; don't start anything.
 - **Domain shape** — top-level folders under `src/`; do they look like
   technical layers (`controllers/`, `models/`) or bounded contexts
   (`billing/`, `deals/`)? Are there enums, and is there a translation/label map
@@ -204,7 +208,7 @@ Cover these, skipping any the scan already answered:
 
 **Agent hooks** (`agent-hooks.md`)
 - Install Guider's agent hooks for Claude Code and/or Codex? Default: all three
-  (session-start rules, pre-tool guard, post-edit checks).
+  (session-start rules and resource budget, pre-tool guard, post-edit checks).
 - The fastest per-file lint command, for the post-edit hook.
 - Start in warn mode (report, log, don't block)? Default: warn for an existing
   repo with history, enforce for a new project.
@@ -255,6 +259,8 @@ Before writing anything, lay out exactly what you'll create or change:
   (`ci-automation.md`), if the user opted in;
 - the Karpathy merge into `AGENTS.md`;
 - the agent hooks chosen and the settings files they merge into;
+- the resource rule and the scoped dev and stop commands it records
+  (`machine-resources.md`);
 - the caveman recommendation, if accepted (install command only);
 - the observability signals and SEO setup agreed (`observability.md`, `seo.md`),
   as proposed install commands, not installs;
@@ -386,6 +392,11 @@ Now write, using the templates in `assets/templates/`. Rules:
    the line entirely if they had no preference — don't guess). The workflow
    installs the skill from the public CLI, so there's nothing else to wire.
    Propose the secret-creation command; never run it or ask for the raw value.
+16. **Record the resource budget** (`machine-resources.md`): add the hard rule
+   to `AGENTS.md` and fill its commands line with the scoped dev command (one
+   app) and the command that stops the project's local services. Where the
+   only dev command starts every app, propose a scoped script; don't add it
+   unasked. Drop a command from the line when the project has no such thing.
 
 Finish with a short summary: the files created/edited, the commands the user
 should run to activate the gates (install hooks, enable CI, add the secret if

@@ -33,6 +33,8 @@
   release before we adopt them; a security-fix bypass is explicit and recorded.
 - Input never becomes code: parameterized queries only, commands take an args
   array, no raw HTML from users.
+- The machine is shared: start only the services the task needs, reuse what is
+  already running, run one heavy job at a time, and stop what you started.
 {{ENTRY_FILE_LOCK}}  <!-- e.g. "- Never edit this file without {{OWNER}}'s explicit approval; propose the change and wait." Only if chosen at init. -->
 
 ## How we work
@@ -51,6 +53,7 @@ Docs language: {{DOCS_LANGUAGE}} · code and identifiers: {{CODE_LANGUAGE}}.
 - **Stack**: {{STACK_ONE_LINE}}
 - **Folders**: {{FOLDERS_ONE_LINE}}
 - **Commands**: fast tests `{{FAST_TEST_CMD}}` · full tests `{{FULL_TEST_CMD}}` · lint `{{LINT_CMD}}`
+  · dev, one app `{{SCOPED_DEV_CMD}}` · stop local services `{{STOP_SERVICES_CMD}}`
 - **External integrations**: {{INTEGRATIONS_ONE_LINE}}
 
 ## Routing — before you touch X, read Y

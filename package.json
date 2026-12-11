@@ -1,6 +1,6 @@
 {
   "name": "@adrianfsf/guider",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "CLI to install and manage coding-agent skills for Claude and Codex (ChatGPT).",
   "type": "module",
   "bin": {

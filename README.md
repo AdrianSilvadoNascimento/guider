@@ -97,6 +97,8 @@ thing in.** The same `SKILL.md` works in Claude and Codex / ChatGPT, with no con
 - **Code graph.** Impact, cycle and layer analysis scope every audit and fix by blast radius.
 - **Release quarantine.** New dependency, skill and plugin versions wait 7 days (or your project's window)
   before adoption.
+- **Machine resources.** The agent sees the machine's memory at session start and is stopped from launching
+  a second copy of a dev server or watcher that is already running. No more frozen WSL2 or laptop.
 
 ### The docs it maintains
 

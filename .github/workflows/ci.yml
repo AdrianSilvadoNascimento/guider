@@ -14,12 +14,20 @@ concurrency:
 
 jobs:
   check:
-    name: lint + test + build (node ${{ matrix.node }})
-    runs-on: ubuntu-latest
+    # The Linux job names stay as they were: branch rules may require them.
+    name: lint + test + build (node ${{ matrix.node }}${{ matrix.suffix }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest]
         node: [20, 22]
+        # The resource hooks read processes and memory differently on macOS
+        # (ps, lsof, vm_stat), so the suite runs there too.
+        include:
+          - os: macos-latest
+            node: 22
+            suffix: ", macos"
 
     steps:
       - uses: actions/checkout@v7

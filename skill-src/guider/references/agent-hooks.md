@@ -13,8 +13,8 @@ one set of scripts serves both.
 
 | Script | Event | What it does | Blocks? |
 |---|---|---|---|
-| `session-start.mjs` | `SessionStart` | Prints the `## Hard rules` section of `AGENTS.md` and the one-line code-graph summary (`code-graph.md`) | No |
-| `pre-tool-guard.mjs` | `PreToolUse` | Refuses writes to secret files (`.env*` except `.env.example`, keys, certs); refuses adding a package when that package manager has no release quarantine configured (`supply-chain.md`) | Yes (unless in warn mode) |
+| `session-start.mjs` | `SessionStart` | Prints the `## Hard rules` section of `AGENTS.md`, the one-line code-graph summary (`code-graph.md`), and the machine's resource budget: memory, CPUs, the resource rules and the services already running in the project (`machine-resources.md`) | No |
+| `pre-tool-guard.mjs` | `PreToolUse` | Refuses writes to secret files (`.env*` except `.env.example`, keys, certs); refuses adding a package when that package manager has no release quarantine configured (`supply-chain.md`); refuses a second copy of a dev server or watcher already running in the same directory, and adds memory advice when the machine is low (`machine-resources.md`) | Yes (unless in warn mode); memory advice never blocks |
 | `post-edit.mjs` | `PostToolUse` on edits | Runs the per-file lint command and, for Markdown, `check-docs.mjs`; failures go back to the agent to fix now. Refreshes the code graph. Warns on security sinks in the written text (`security.md`), and on flaky negative substring checks in test files (`quality-gates.md` §5) | Lint/docs failures only |
 
 All are dependency-free Node (≥ 18), local-only (no network), and **fail open**:
@@ -42,6 +42,9 @@ from a raw one; the audit and review decide.
   "scriptsDir": "scripts",
   "secretFiles": true,
   "quarantine": true,
+  "duplicateServices": true,
+  "resourceAdvice": true,
+  "lowMemoryMb": 2048,
   "securityWarnings": true,
   "testWarnings": true,
   "mode": "enforce",
@@ -56,11 +59,16 @@ skipped, not reported as a failure, and the whole hook stays inside a 25-second
 budget. Leave type-checking and tests to
 the git hooks and CI. Each guard can be switched off with `false`.
 
+`resourceAdvice: false` drops the resource budget from session start and the
+low-memory advice. `lowMemoryMb` is the available memory below which a heavy
+command gets that advice; leave it out for the default (15% of the machine,
+between 1.5 and 4 GB).
+
 ## Warn mode (gradual adoption)
 
 A blocking guard dropped into an existing repo stops work on day one. Start it
 in warn mode instead: set `"mode": "warn"`, or set one guard (`secretFiles`,
-`quarantine`) to `"warn"`. `lintMode: "warn"` does the same for the lint and
+`quarantine`, `duplicateServices`) to `"warn"`. `lintMode: "warn"` does the same for the lint and
 docs gate. A guard set to `"enforce"` blocks even under a global warn mode.
 
 In warn mode the guard still runs. The agent gets "would block …" as context,
@@ -77,8 +85,10 @@ leaves `.guider-hooks.json` and the settings files alone.
 ## Cost
 
 Each hook is one short Node process: tens of milliseconds, plus the lint
-command. `session-start` adds the hard rules (capped at 3,000 characters) once
-per session. Matchers keep the edit hooks off unrelated tool calls in Claude
+command. `session-start` adds the hard rules (capped at 3,000 characters) and
+the resource budget (three lines, plus one `docker ps` capped at 1.5 seconds)
+once per session. The pre-tool guard lists processes only when the command
+mentions a dev server, watcher, test run or build. Matchers keep the edit hooks off unrelated tool calls in Claude
 Code; Codex hooks run on every tool call, and the scripts exit at once when
 there's nothing to check.
 
